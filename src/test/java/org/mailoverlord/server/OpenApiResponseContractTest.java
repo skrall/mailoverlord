@@ -2,8 +2,6 @@ package org.mailoverlord.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,6 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Checks the generated OpenAPI document against what the endpoints actually return.
@@ -48,7 +48,7 @@ class OpenApiResponseContractTest {
 
     private static JsonNode readSpec() {
         try {
-            return new ObjectMapper().readTree(Files.readString(SPEC));
+            return JsonMapper.shared().readTree(Files.readString(SPEC));
         } catch (IOException e) {
             throw new IllegalStateException("Could not read " + SPEC.toAbsolutePath()
                     + ". Run `npm run generate:spec` then `npm run generate:types` in ui/.", e);
@@ -97,7 +97,7 @@ class OpenApiResponseContractTest {
                 assertThat(names(content))
                         .as("%s %s media type", operation, status)
                         .containsExactly(PROBLEM_JSON);
-                assertThat(content.get(PROBLEM_JSON).get("schema").get("$ref").asText())
+                assertThat(content.get(PROBLEM_JSON).get("schema").get("$ref").asString())
                         .as("%s %s schema", operation, status)
                         .isEqualTo(PROBLEM_DETAIL_REF);
             }
@@ -139,16 +139,14 @@ class OpenApiResponseContractTest {
     }
 
     private static List<String> names(JsonNode node) {
-        List<String> names = new ArrayList<>();
-        node.fieldNames().forEachRemaining(names::add);
-        return names;
+        return new ArrayList<>(node.propertyNames());
     }
 
     private static void collectRefs(JsonNode node, List<String> into) {
         if (node.isObject()) {
             node.properties().forEach(entry -> {
                 if ("$ref".equals(entry.getKey())) {
-                    into.add(entry.getValue().asText());
+                    into.add(entry.getValue().asString());
                 } else {
                     collectRefs(entry.getValue(), into);
                 }
