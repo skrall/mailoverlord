@@ -42,7 +42,7 @@ jobs:
         env:
           WANTED: ${{ github.event.inputs.engine || 'all' }}
           ENGINES: >-
-            [{"engine":"postgres","image":"postgres:18","port":5432,
+            [{"engine":"postgres","image":"postgres:19","port":5432,
               "url":"jdbc:postgresql://localhost:5432/mailoverlord",
               "user":"mailoverlord","password":"mailoverlord",
               "driver":"org.postgresql.Driver","timeout":30,"retries":30,
